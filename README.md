@@ -163,6 +163,8 @@ class ShippingRate(models.Model):
         unique_together = ("zone", "weight_class")
 ```
 
+Keep the grid-to-model translation in two small helpers so the form stays a thin orchestrator:
+
 ```python
 # forms.py
 from decimal import Decimal, InvalidOperation
@@ -170,6 +172,31 @@ from django import forms
 from django.db import transaction
 from django_matrix import MatrixWidget
 from .models import ShippingRate
+
+
+def rates_to_grid(rates):
+    rates = list(rates)
+    if not rates:
+        return None
+    zones = sorted({r.zone for r in rates})
+    weights = sorted({r.weight_class for r in rates})
+    price_at = {(r.zone, r.weight_class): str(r.price) for r in rates}
+    header = ["", *zones]
+    body = [[w, *(price_at.get((z, w), "") for z in zones)] for w in weights]
+    return [header, *body]
+
+
+def grid_to_rates(grid):
+    header, *body = grid
+    zones = header[1:]
+    for weight_class, *cells in body:
+        for zone, cell in zip(zones, cells):
+            if cell:
+                yield ShippingRate(
+                    zone=zone,
+                    weight_class=weight_class,
+                    price=Decimal(cell),
+                )
 
 
 class ShippingRateMatrixForm(forms.Form):
@@ -181,48 +208,26 @@ class ShippingRateMatrixForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not self.is_bound and "grid" not in self.initial:
-            self.initial["grid"] = self._load_grid()
-
-    @staticmethod
-    def _load_grid():
-        rates = list(ShippingRate.objects.all())
-        if not rates:
-            return None  # widget falls back to initial_rows x initial_cols blanks
-        zones = sorted({r.zone for r in rates})
-        weights = sorted({r.weight_class for r in rates})
-        prices = {(r.zone, r.weight_class): str(r.price) for r in rates}
-        return [[""] + zones] + [
-            [w] + [prices.get((z, w), "") for z in zones] for w in weights
-        ]
+        if not self.is_bound:
+            self.initial.setdefault("grid", rates_to_grid(ShippingRate.objects.all()))
 
     def clean_grid(self):
         grid = self.cleaned_data["grid"]
-        for row in grid[1:]:
-            for cell in row[1:]:
-                if cell == "":
-                    continue
-                try:
-                    Decimal(cell)
-                except InvalidOperation as exc:
-                    raise forms.ValidationError(f"Invalid price: {cell!r}") from exc
+        try:
+            list(grid_to_rates(grid))
+        except InvalidOperation as exc:
+            raise forms.ValidationError("All prices must be decimal numbers.") from exc
         return grid
 
     @transaction.atomic
     def save(self):
-        grid = self.cleaned_data["grid"]
-        zones = grid[0][1:]
         ShippingRate.objects.all().delete()  # simple replace-all strategy
-        ShippingRate.objects.bulk_create([
-            ShippingRate(zone=zone, weight_class=row[0], price=Decimal(cell))
-            for row in grid[1:]
-            for zone, cell in zip(zones, row[1:]) if cell != ""
-        ])
+        ShippingRate.objects.bulk_create(grid_to_rates(self.cleaned_data["grid"]))
 ```
 
 Two things to notice:
 
-1. `__init__` rebuilds `initial["grid"]` from existing rows so the widget shows the current data on GET. Returning `None` when the table is empty lets the widget render a blank `initial_rows × initial_cols` grid.
+1. `__init__` seeds `initial["grid"]` from existing rows so the widget shows current data on GET. `rates_to_grid` returns `None` for an empty table, letting the widget render a blank `initial_rows × initial_cols` grid.
 2. `save()` is your own method (this is a plain `forms.Form`, not a `ModelForm`) - call it from your view after `form.is_valid()`. The replace-all strategy keeps the example short; in production you'd diff against existing rows or upsert.
 
 Hook it into a view like any other form:
