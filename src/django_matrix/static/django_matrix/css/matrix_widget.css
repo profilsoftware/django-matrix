@@ -1,0 +1,62 @@
+.dm-matrix {
+    --dm-border: #c4c4c4;
+    --dm-cell-bg: #fff;
+    --dm-btn-bg: #417690;
+    --dm-btn-fg: #fff;
+    --dm-btn-bg-hover: #205067;
+    display: inline-block;
+    font-family: inherit;
+}
+
+.dm-matrix__table {
+    border-collapse: collapse;
+    margin: 0;
+}
+
+.dm-matrix__cell-wrap {
+    border: 1px solid var(--dm-border);
+    padding: 0;
+    background: var(--dm-cell-bg);
+}
+
+.dm-matrix__cell {
+    border: 0;
+    background: transparent;
+    width: 7em;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+}
+
+.dm-matrix__cell:focus {
+    outline: 2px solid var(--dm-btn-bg);
+    outline-offset: -2px;
+}
+
+.dm-matrix__actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.dm-matrix__btn {
+    background: var(--dm-btn-bg);
+    color: var(--dm-btn-fg);
+    border: 0;
+    padding: 6px 10px;
+    cursor: pointer;
+    border-radius: 3px;
+    font: inherit;
+    line-height: 1;
+}
+
+.dm-matrix__btn:hover {
+    background: var(--dm-btn-bg-hover);
+}
+
+.dm-matrix__btn[hidden] {
+    display: none;
+}

@@ -1,0 +1,25 @@
+{% spaceless %}
+<div class="dm-matrix"
+     data-name="{{ widget.name }}"
+     {% for key, val in widget.data_attrs.items %}{{ key }}="{{ val }}" {% endfor %}>
+    <table class="dm-matrix__table"><tbody>
+        {% for row in widget.matrix_rows %}
+        <tr class="dm-matrix__row">
+            {% for cell in row %}<td class="dm-matrix__cell-wrap">{{ cell }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody></table>
+    <div class="dm-matrix__actions">
+        <button type="button" class="dm-matrix__btn" data-action="add-row"
+                aria-label="{{ widget.labels.add_row }}">+ {{ widget.labels.add_row }}</button>
+        <button type="button" class="dm-matrix__btn" data-action="remove-row"
+                aria-label="{{ widget.labels.remove_row }}">- {{ widget.labels.remove_row }}</button>
+        <button type="button" class="dm-matrix__btn" data-action="add-col"
+                aria-label="{{ widget.labels.add_col }}">+ {{ widget.labels.add_col }}</button>
+        <button type="button" class="dm-matrix__btn" data-action="remove-col"
+                aria-label="{{ widget.labels.remove_col }}">- {{ widget.labels.remove_col }}</button>
+    </div>
+    <input type="hidden" name="{{ widget.name }}" value="{{ widget.json_value }}"
+           data-role="matrix-value">
+</div>
+{% endspaceless %}
